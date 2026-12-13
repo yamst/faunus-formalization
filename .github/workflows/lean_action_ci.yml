@@ -1,0 +1,18 @@
+name: Lean Action CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Fetches the Mathlib cache and runs `lake build`, which includes the axiom audit
+      # (FaunusAudit): the build fails on any `sorry` or native-code-trusting proof.
+      - uses: leanprover/lean-action@v1
