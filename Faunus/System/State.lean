@@ -278,6 +278,33 @@ theorem setLocks_lock (σ : State C K V) (Ls b L) :
     ((σ.setLocks Ls b).leaves L).lock = if L ∈ Ls then b else (σ.leaves L).lock := by
   unfold setLocks; by_cases h : L ∈ Ls <;> simp [h]
 
+/-- Draw the next fresh value (used as a refill tag). -/
+def bump (σ : State C K V) : State C K V := { σ with next := σ.next + 1 }
+
+/-- Allocate the next fresh pointer and write the KV-item `x` there. -/
+def allocItem (σ : State C K V) (x : K × V) : State C K V :=
+  { σ with items := Function.update σ.items σ.next (some x), next := σ.next + 1 }
+
+@[simp] theorem bump_leaves (σ : State C K V) : σ.bump.leaves = σ.leaves := rfl
+@[simp] theorem bump_items (σ : State C K V) : σ.bump.items = σ.items := rfl
+@[simp] theorem bump_next (σ : State C K V) : σ.bump.next = σ.next + 1 := rfl
+@[simp] theorem bump_nextLeaf (σ : State C K V) : σ.bump.nextLeaf = σ.nextLeaf := rfl
+@[simp] theorem bump_clients (σ : State C K V) : σ.bump.clients = σ.clients := rfl
+@[simp] theorem bump_smos (σ : State C K V) : σ.bump.smos = σ.smos := rfl
+@[simp] theorem blk_bump (σ : State C K V) (L j) : σ.bump.blk L j = σ.blk L j := rfl
+
+@[simp] theorem allocItem_leaves (σ : State C K V) (x) : (σ.allocItem x).leaves = σ.leaves := rfl
+@[simp] theorem allocItem_items (σ : State C K V) (x) :
+    (σ.allocItem x).items = Function.update σ.items σ.next (some x) := rfl
+@[simp] theorem allocItem_next (σ : State C K V) (x) : (σ.allocItem x).next = σ.next + 1 := rfl
+@[simp] theorem allocItem_nextLeaf (σ : State C K V) (x) :
+    (σ.allocItem x).nextLeaf = σ.nextLeaf := rfl
+@[simp] theorem allocItem_clients (σ : State C K V) (x) :
+    (σ.allocItem x).clients = σ.clients := rfl
+@[simp] theorem allocItem_smos (σ : State C K V) (x) : (σ.allocItem x).smos = σ.smos := rfl
+@[simp] theorem blk_allocItem (σ : State C K V) (x L j) : (σ.allocItem x).blk L j = σ.blk L j :=
+  rfl
+
 end State
 
 /-- All blocks of the leaves in `Ls`. -/
