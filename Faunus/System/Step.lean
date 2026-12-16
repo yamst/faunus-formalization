@@ -130,9 +130,7 @@ inductive Step : State C K V → Option (Lbl K V) → State C K V → Prop
   client writes the new KV-item"). -/
   | alloc (σ : State C K V) (t : ℕ) (op : Op K V) (k : K) (v : V) :
       σ.clients t = .ready op none → (op = .insert k v ∨ op = .update k v) →
-      Step σ none
-        ({ σ with items := Function.update σ.items σ.next (some (k, v)), next := σ.next + 1 }.setPc
-          t (.ready op (some σ.next)))
+      Step σ none ((σ.allocItem (k, v)).setPc t (.ready op (some σ.next)))
   /-- `read k` on a valid leaf: returns the leftmost hit. Linearization point. -/
   | read (σ : State C K V) (t : ℕ) (k : K) (L : ℕ) :
       σ.clients t = .ready (.read k) none → Target σ L k →
@@ -159,9 +157,11 @@ inductive Step : State C K V → Option (Lbl K V) → State C K V → Prop
   | insCasFail (σ : State C K V) (t : ℕ) (k : K) (v : V) (p L : ℕ) (j : Fin C) (w : Blk) :
       σ.clients t = .insCas k v p L j w → σ.blk L j ≠ w →
       Step σ none (σ.setPc t (.ready (.insert k v) (some p)))
-  /-- Re-read after insert (§4.5): a second hit for `k` exists to the right of another. -/
+  /-- Re-read after insert (§4.5): a second hit for `k` exists to the right of another.
+  Like every IDU CAS, the duplicate-removing CAS expects an unlocked block. -/
   | dedupFound (σ : State C K V) (t : ℕ) (k : K) (v : V) (L : ℕ) (i j : Fin C) :
       σ.clients t = .dedup k v L → i < j → IsHit fpOf σ L k i → IsHit fpOf σ L k j →
+      (σ.blk L j).lock = false →
       Step σ none (σ.setPc t (.dedupCas k v L j (σ.blk L j)))
   /-- Re-read after insert finds at most one hit for `k`: the insert is complete. -/
   | dedupDone (σ : State C K V) (t : ℕ) (k : K) (v : V) (L : ℕ) :
@@ -173,7 +173,7 @@ inductive Step : State C K V → Option (Lbl K V) → State C K V → Prop
       σ.clients t = .dedupCas k v L j w →
       Step σ none
         (if σ.blk L j = w then
-          ({ σ.setBlk L j (.freed σ.next) with next := σ.next + 1 }).setPc t (.dedup k v L)
+          (σ.setBlk L j (.freed σ.next)).bump.setPc t (.dedup k v L)
          else σ.setPc t (.dedup k v L))
   /-- `delete k` finds its hit (§3.2, delete steps i–ii). -/
   | delFound (σ : State C K V) (t : ℕ) (k : K) (L : ℕ) (j : Fin C) :
@@ -191,8 +191,7 @@ inductive Step : State C K V → Option (Lbl K V) → State C K V → Prop
   | delCasOk (σ : State C K V) (t : ℕ) (k : K) (L : ℕ) (j : Fin C) (w : Blk) :
       σ.clients t = .delCas k L j w → σ.blk L j = w →
       Step σ (some (.lin t (.delete k) (.done true)))
-        (({ σ.setBlk L j (.freed σ.next) with next := σ.next + 1 }).setPc t
-          (.ret (.delete k) (.done true)))
+        ((σ.setBlk L j (.freed σ.next)).bump.setPc t (.ret (.delete k) (.done true)))
   /-- Delete's CAS fails: restart (§3.2, step iii). -/
   | delCasFail (σ : State C K V) (t : ℕ) (k : K) (L : ℕ) (j : Fin C) (w : Blk) :
       σ.clients t = .delCas k L j w → σ.blk L j ≠ w →
