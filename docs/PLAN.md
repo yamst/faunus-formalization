@@ -49,6 +49,19 @@ Section references (§) are to the paper. `docs/PAPER_MAP.md` tracks which claim
 
 Each week is developed on its branch and merged into `dev`.
 
+## Status
+
+All five weeks are done. `lake build` passes with no warnings, and the axiom audit passes.
+Deviations from the targets above:
+
+- Linearizability's assumption is weaker than stated in target 2. Only *pre-linearization*
+  overlaps of same-key inserts are excluded (`Faunus.Sys.NCI`).
+- Progress: SMO wait-freedom is stated as "always enabled + strictly decreasing rank".
+  Client obstruction-freedom covers read (even with SMOs active), delete, update, and insert
+  into a leaf with room, when no SMO is active.
+- Probability: exact single-refill collision probability. The union bound over many refills
+  is noted, not formalized.
+
 ## Out of scope (documented, not proved)
 
 - Torn (non-atomic) leaf reads, and torn SMO writes seen by readers.
