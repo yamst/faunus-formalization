@@ -25,7 +25,24 @@ lake build           # build everything and run the axiom audit
 |---|---|
 | `Faunus/Basic.lean` | Parameters (`C`, watermarks), fence keys |
 | `Faunus/Layout/` | Bit-level KV-block layout; leaf nodes |
-| `Faunus/Model/` | RDMA verbs and the system model |
+| `Faunus/Model/` | Word-level RDMA verbs |
 | `Faunus/Spec/` | Sequential KV-store specification |
+| `Faunus/Framework/` | Generic linearizability (linearization-point form) |
+| `Faunus/System/` | The concurrent system: state, steps, safety invariant, split, abstraction, linearizability, progress |
+| `Faunus/Probability.lean` | Random-refill collision probability |
+| `Faunus/Main.lean` | **Headline theorems** |
 | `Faunus/Examples.lean` | Concrete instances checked by the kernel |
 | `FaunusAudit.lean` | Axiom audit over every `Faunus.*` theorem |
+
+## Results
+
+See `Faunus/Main.lean`:
+
+* `safety`: the global invariant holds in every reachable state;
+* `locks_only_smo`: only SMO entities ever hold locks (IDU lock-freedom);
+* `linearizable`: linearizability against the sequential KV-store, assuming no two
+  clients concurrently insert the same key;
+* `smo_isolation`, `smo_wait_free`: SMOs are isolated from all other threads and never wait;
+* `delete_obstruction_free` (and `solo_read` / `solo_update` / `solo_insert`): clients finish
+  when running alone;
+* `refill_collision`: a stale CAS succeeds spuriously with probability 2⁻⁶².
